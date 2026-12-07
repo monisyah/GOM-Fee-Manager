@@ -1,0 +1,423 @@
+<!doctype html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<title>GOM Fee Manager</title>
+<style>
+body {
+  font:15px system-ui;
+  background:#f5f7f2;
+  color:#294337;
+  max-width:800px;
+  margin:auto;
+  padding:16px
+}
+button,input,select,textarea {
+  font:inherit;
+  padding:10px;
+  border:1px solid #cbd9ca;
+  border-radius:8px;
+  background:white;
+  color:inherit;
+  max-width:100%;
+  box-sizing:border-box
+}
+button {
+  cursor:pointer;
+  margin:3px
+}
+button.primary {
+  background:#365c47;
+  color:white
+}
+section {
+  background:white;
+  border:1px solid #dfe6dc;
+  border-radius:12px;
+  padding:14px;
+  margin:12px 0
+}
+label {
+  display:block;
+  margin:8px 0
+}
+input,textarea {
+  width:100%
+}
+pre {
+  white-space:pre-wrap;
+  background:#e7eee2;
+  padding:12px
+}
+small {
+  color:#687b6d
+}
+nav {
+  display:flex;
+  flex-wrap:wrap
+}
+h1 {
+  margin:4px 0
+}
+</style>
+</head>
+<body>
+<small>GROUP ORDER WORKSPACE</small>
+<h1>Fee Manager</h1>
+<select id="orders">
+</select>
+<button onclick="newOrder()">+ New folder</button>
+<p id="msg" role="status">
+</p>
+<button onclick="allBackup()">Backup all</button>
+<button onclick="document.getElementById('restore').click()">Restore backup</button>
+<input id="restore" type="file" accept=".json" hidden onchange="restoreFile(this)">
+<p>
+<small>Private local workspace · keep regular backups</small>
+</p>
+<nav id="nav">
+</nav>
+<main id="main">
+</main>
+<script>
+
+let d, rev, order, tab='Overview', edit=null, selected=[], deduct=true;
+const $=id=>document.getElementById(id), e=x=>String(x??'').replace(/[&<>"']/g,
+c=>({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+}[c])), uid=()=>Math.random().toString(36).slice(2, 10), norm=x=>x.trim().replace(/^@/,
+'').toLowerCase(), n=x=>Math.max(0, Number(x)||0), users=()=>[...new Set(d.claims.map(c=>norm(c.user)))],
+total=(u, f)=>f.mode==='buyer'?n(d.extras[u]?.[f.id]??f.amount):d.claims.filter(c=>norm(c.user)===u).reduce((a,
+c)=>a+n(c.over[f.id]??d.versions.find(v=>v.id===c.version)?.rates[f.id]??f.amount)*c.qty,
+0), paid=(u, f)=>n(d.payments[u]?.[f.id]), due=(u, f)=>Math.max(0,
+total(u, f)-paid(u, f)), fmt=x=>Math.round(x*100)/100;
+ const KEY='gom-fee-manager-v2';
+let db={
+  };
+try{
+  db=JSON.parse(localStorage.getItem(KEY)||'{}')
+}catch(err){
+  alert('Storage unavailable or damaged. Restore a backup before entering records.')
+}
+function persist(next){
+  localStorage.setItem(KEY, JSON.stringify(next));
+  db=next
+}
+async function call(name, ...args){
+  if(name==='listOrders')return Object.entries(db).map(([id, r])=>({
+    id, name:r.data.name
+  }));
+  if(name==='createOrder'){
+    let id=uid();
+    persist({
+      ...db, [id]:{
+        rev:1, data:{
+          name:args[0], notes:'', versions:[], claims:[], payments:{
+            }, extras:{
+            }, buyerNotes:{
+            }, fees:['Album amount', 'ISF', 'Customs', 'PF', 'DSF'].map(name=>({
+            id:uid(), name, mode:['PF', 'DSF'].includes(name)?'buyer':'unit',
+            amount:0
+          }))
+        }
+      }
+    });
+    return id
+  }if(name==='loadOrder')return JSON.parse(JSON.stringify(db[args[0]]));
+  if(name==='saveOrder'){
+    let [id, data, rev]=args;
+    if(db[id].rev!==rev)throw Error('Record changed; reopen folder');
+    persist({
+      ...db, [id]:{
+        data, rev:rev+1
+      }
+    });
+    return rev+1
+  }
+}
+async function run(fn){
+  try{
+    $('msg').textContent='Working…';
+    await fn();
+    $('msg').textContent='Ready'
+  }catch(err){
+    $('msg').textContent=err.message||String(err)
+  }
+}async function refresh(){
+  const a=await call('listOrders');
+  $('orders').innerHTML='<option value="">Choose group order</option>'+a.map(o=>`<option value="${e(o.id)
+  }">${e(o.name)
+  }</option>`).join('');
+  if(order)$('orders').value=order
+}async function load(){
+  if(!order){
+    d=null;
+    $('main').innerHTML='';
+    $('nav').innerHTML='';
+    return
+  }const r=await call('loadOrder', order);
+  d=r.data;
+  rev=r.rev;
+  selected=d.fees.filter(f=>f.name==='ISF').map(f=>f.id);
+  edit=null;
+  render()
+}$('orders').onchange=()=>run(async()=>{
+  order=$('orders').value;
+  await load()
+});
+function newOrder(){
+  const name=prompt('Group order name');
+  if(name?.trim())run(async()=>{
+    order=await call('createOrder', name.trim());
+    await refresh();
+    await load()
+  })
+}async function save(next){
+  await run(async()=>{
+    rev=await call('saveOrder', order, next, rev);
+    d=next;
+    edit=null;
+    await refresh();
+    render()
+  })
+}const copy=async t=>{
+  try{
+    await navigator.clipboard.writeText(t);
+    $('msg').textContent='Copied'
+  }catch{
+    prompt('Copy this text', t)
+  }
+};
+function field(k, v, type='text'){
+  return `<label>${e(k)
+  }<input name="${e(k)
+  }" type="${type
+  }" value="${e(v)
+  }" ${type==='number'?'min="0" step="0.01"':''
+  }></label>`
+}function form(body){
+  return `<form id="form">${body
+  }<button class="primary">Save changes</button><button type="button" onclick="edit=null;render()">Cancel</button></form>`
+}function begin(type, i){
+  edit={
+    type, i
+  };
+  render()
+}function render(){
+  if(!d)return;
+  $('nav').innerHTML=['Overview', 'Albums', 'Claims', 'Quotes', 'Payments'].map(t=>`<button onclick="tab='${t
+  }';edit=null;render()" class="${tab===t?'primary':''
+  }">${t
+  }</button>`).join('');
+  let h='';
+  if(tab==='Overview')h=`<section><h2>${e(d.name)
+  }</h2>${users().length
+  } buyers · ${d.claims.reduce((s, c)=>s+c.qty, 0)
+  } albums<p>${e(d.notes)
+  }</p><button onclick="begin('folder',0)">Edit</button></section><button onclick="backup()">Export backup</button><button onclick="exportCSV()">Export CSV for Sheets</button>`;
+  if(tab==='Albums'){
+    h='<section><h3>Fee columns</h3>'+d.fees.map((f, i)=>`<p>${e(f.name)
+    } · ${f.mode
+    } · ₹${f.amount
+    } <button onclick="begin('fee',${i
+    })">Edit</button></p>`).join('')+'<button onclick="begin(\'fee\',-1)">+ Add fee</button></section><button onclick="begin(\'version\',-1)">+ Add version</button>'+d.versions.map((v,
+    i)=>`<section><b>${e(v.name)
+    }</b>${d.fees.filter(f=>f.mode==='unit').map(f=>`<p>${e(f.name)
+      }: ₹${v.rates[f.id]??f.amount
+      }</p>`).join('')
+    }<p>${e(v.note)
+    }</p><button onclick="begin('version',${i
+    })">Edit</button></section>`).join('')
+  };
+  if(tab==='Claims')h='<button onclick="begin(\'claim\',-1)">+ Add claim</button><button onclick="begin(\'bulk\',-1)">Bulk add</button>'+users().map(u=>`<section><b>@${e(u)
+  }</b>${d.claims.map((c, i)=>norm(c.user)===u?`<p>${e(d.versions.find(v=>v.id===c.version)?.name)
+    } × ${c.qty
+    } <button onclick="begin('claim',${i
+    })">Edit</button></p>`:'').join('')
+  }</section>`).join('');
+  if(tab==='Quotes'){
+    const q=users().map(u=>'@'+u+' - '+fmt(d.fees.filter(f=>selected.includes(f.id)).reduce((s,
+    f)=>s+(deduct?due(u, f):total(u, f)), 0))).join('\n');
+    h='<section>'+d.fees.map(f=>`<label><input style="width:auto" type="checkbox" ${selected.includes(f.id)?'checked':''
+    } onchange="toggle('${f.id
+    }',this.checked)">${e(f.name)
+    }</label>`).join('')+`<label><input style="width:auto" type="checkbox" ${deduct?'checked':''
+    } onchange="deduct=this.checked;render()">Deduct paid</label><pre id="quote">${e(q)
+    }</pre><button class="primary" onclick="copy($('quote').textContent)">Copy all quotations</button></section>`+users().map((u,
+    i)=>`<section><b>@${e(u)
+    }</b><pre id="detail${i
+    }">${e(detail(u))
+    }</pre><button onclick="copy($('detail${i
+    }').textContent)">Copy individual quote</button></section>`).join('');
+  };
+  if(tab==='Payments')h=users().map((u, i)=>`<section><b>@${e(u)
+  }</b>${d.fees.map((f, j)=>`<p>${e(f.name)
+    } · ₹${fmt(due(u, f))
+    } pending · ${total(u, f)===0?'N/A':due(u, f)===0?'Paid':paid(u,
+      f)>0?'Partial':'Unpaid'
+    } <button onclick="begin('payment','${i
+    }:${j
+    }')">Edit</button></p>`).join('')
+  }</section>`).join('');
+  if(edit){
+    let {
+      type, i
+    }=edit, b='';
+    if(type==='folder')b=field('Name', d.name)+field('Notes', d.notes);
+    if(type==='fee'){
+      let f=d.fees[i]||{
+        name:'', mode:'unit', amount:0
+      };
+      b=field('Name', f.name)+`<select name="Mode"><option value="unit">Per album</option><option value="buyer" ${f.mode==='buyer'?'selected':''
+      }>Per buyer</option></select>`+field('Amount', f.amount, 'number')
+    }if(type==='version'){
+      let v=d.versions[i]||{
+        name:'', rates:{
+          }, note:''
+      };
+      b=field('Name', v.name)+d.fees.filter(f=>f.mode==='unit').map(f=>field(f.id,
+      v.rates[f.id]??'', 'number').replace('>'+f.id+'<', '>'+e(f.name)+'<')).join('')+field('Notes',
+      v.note)
+    }if(type==='claim'||type==='bulk'){
+      let c=d.claims[i]||{
+        user:'', qty:1, over:{
+          }, note:''
+      };
+      b=(type==='bulk'?'<label>One username per line<textarea name="User"></textarea></label>':field('User',
+      c.user))+`<select name="Version" required>${d.versions.map(v=>`<option value="${v.id
+        }" ${c.version===v.id?'selected':''
+        }>${e(v.name)
+        }</option>`).join('')
+      }</select>`+field('Quantity', c.qty, 'number')+d.fees.filter(f=>f.mode==='unit').map(f=>field(f.id,
+      c.over[f.id]??'', 'number').replace('>'+f.id+'<', '>'+e(f.name)+' override (blank = default)<')).join('')+field('Notes',
+      c.note)
+    }if(type==='payment'){
+      const [a, bx]=i.split(':').map(Number), u=users()[a], f=d.fees[bx];
+      b=field('Received', paid(u, f), 'number')+(f.mode==='buyer'?field('Override',
+      d.extras[u]?.[f.id]??'', 'number'):'')+`<button type="button" onclick="this.form.elements.Received.value=${total(u,
+        f)
+      }">Mark paid</button><button type="button" onclick="this.form.elements.Received.value=0">Mark unpaid</button>`
+    }h='<section>'+form(b)+'</section>'+h
+  }$('main').innerHTML=h;
+  if(edit)$('form').onsubmit=submit
+}function toggle(k, v){
+  selected=v?[...new Set([...selected, k])]:selected.filter(x=>x!==k);
+  render()
+}function submit(ev){
+  ev.preventDefault();
+  const a=Object.fromEntries(new FormData(ev.target)), x=JSON.parse(JSON.stringify(d)),
+  {
+    type, i
+  }=edit;
+  if(type==='folder'){
+    x.name=a.Name;
+    x.notes=a.Notes
+  }if(type==='fee'){
+    const f={
+      id:x.fees[i]?.id||uid(), name:a.Name, mode:a.Mode, amount:n(a.Amount)
+    };
+    if(i<0)x.fees.push(f);
+    else x.fees[i]=f
+  }if(type==='version'){
+    const v={
+      id:x.versions[i]?.id||uid(), name:a.Name, note:a.Notes, rates:{
+        }
+    };
+    x.fees.filter(f=>f.mode==='unit').forEach(f=>{
+      if(a[f.id]!=='')v.rates[f.id]=n(a[f.id])
+    });
+    if(i<0)x.versions.push(v);
+    else x.versions[i]=v
+  }if(type==='claim'||type==='bulk'){
+    if(!a.Version||!a.User.trim()||n(a.Quantity)<1)return alert('Enter username, version and quantity');
+    const over={
+      };
+    x.fees.filter(f=>f.mode==='unit').forEach(f=>{
+      if(a[f.id]!=='')over[f.id]=n(a[f.id])
+    });
+    const cs=a.User.split('\n').map(norm).filter(Boolean).map(user=>({
+      user, version:a.Version, qty:Math.floor(n(a.Quantity)), over,
+      note:a.Notes
+    }));
+    if(i<0)x.claims.push(...cs);
+    else x.claims[i]=cs[0]
+  }if(type==='payment'){
+    const [j, k]=i.split(':').map(Number), u=users()[j], f=x.fees[k];
+    x.payments[u]??={
+      };
+    x.payments[u][f.id]=n(a.Received);
+    if(f.mode==='buyer'){
+      x.extras[u]??={
+        };
+      if(a.Override==='')delete x.extras[u][f.id];
+      else x.extras[u][f.id]=n(a.Override)
+    }
+  }save(x)
+}function backup(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)],
+  {
+    type:'application/json'
+  }));
+  a.download=d.name+'.json';
+  a.click()
+}function detail(u){
+  return '@'+u+'\n'+d.claims.filter(c=>norm(c.user)===u).map(c=>(d.versions.find(v=>v.id===c.version)?.name||'Album')+' × '+c.qty).join('\n')+'\n'+d.fees.filter(f=>selected.includes(f.id)).map(f=>f.name+': '+fmt(deduct?due(u,
+  f):total(u, f))).join('\n')+'\nTotal: '+fmt(d.fees.filter(f=>selected.includes(f.id)).reduce((s,
+  f)=>s+(deduct?due(u, f):total(u, f)), 0))
+}
+function download(name, content, type){
+  let url=URL.createObjectURL(new Blob([content], {
+    type
+  })), a=document.createElement('a');
+  a.href=url;
+  a.download=name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000)
+}
+function allBackup(){
+  download('GOM-backup-'+new Date().toISOString().slice(0, 10)+'.json',
+  JSON.stringify({
+    format:'gom-v2', orders:db
+  }, null, 2), 'application/json')
+}
+async function restoreFile(input){
+  try{
+    let obj=JSON.parse(await input.files[0].text());
+    let records=obj.format==='gom-v2'?Object.values(obj.orders):[{
+      data:obj, rev:1
+    }];
+    if(!records.length||!records.every(r=>r.data&&typeof r.data.name==='string'&&['fees',
+    'claims', 'versions'].every(k=>Array.isArray(r.data[k]))&&r.data.payments&&r.data.extras))throw Error('Invalid backup');
+    if(!confirm('Import as new folders? Existing folders will not be replaced.'))return;
+    let next={
+      ...db
+    };
+    for(let r of records)next[uid()]=r;
+    persist(next);
+    await refresh();
+    $('msg').textContent='Backup imported'
+  }catch(err){
+    alert(err.message)
+  }finally{
+    input.value=''
+  }
+}
+function exportCSV(){
+  const cell=v=>'"'+String(v??'').replace(/^[=+@-]/, "'$&").replace(/"/g,
+  '""')+'"';
+  let rows=[['Username', 'Version', 'Quantity', 'Claim notes', ...d.fees.filter(f=>f.mode==='unit').map(f=>f.name+' per album')],
+  ...d.claims.map(c=>['@'+norm(c.user), d.versions.find(v=>v.id===c.version)?.name,
+  c.qty, c.note, ...d.fees.filter(f=>f.mode==='unit').map(f=>c.over[f.id]??d.versions.find(v=>v.id===c.version)?.rates[f.id]??f.amount)]),
+  [], ['Buyer', ...d.fees.flatMap(f=>[f.name+' total', f.name+' paid',
+  f.name+' due'])], ...users().map(u=>['@'+u, ...d.fees.flatMap(f=>[fmt(total(u,
+  f)), fmt(paid(u, f)), fmt(due(u, f))])])];
+  download(d.name+'.csv', '\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n'),
+  'text/csv')
+}
+run(refresh);
+
+</script>
+</body>
+</html>

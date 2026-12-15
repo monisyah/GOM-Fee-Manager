@@ -1,745 +1,800 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Fee Manager</title>
-    <style>
-      :root {
-      --bg:#f3f5ef;
-      --paper:#fff;
-      --ink:#263d32;
-      --muted:#738078;
-      --line:#e2e8df;
-      --green:#315846;
-      --sage:#e8eee5;
-      --blue:#eaf1fb;
-      --amber:#fff3df;
-      --purple:#f1edfa;
-      --shadow:0 4px 18px #233b2b0a;
-      }
-      * {
-      box-sizing:border-box;
-      }
-      body {
-      margin:0;
-      background:var(--bg);
-      color:var(--ink);
-      font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-      }
-      button,input,select,textarea {
-      font:inherit;
-      color:inherit;
-      }
-      button {
-      border:1px solid var(--line);
-      background:#fff;
-      border-radius:10px;
-      padding:9px 13px;
-      font-weight:650;
-      cursor:pointer;
-      }
-      button:hover {
-      border-color:#9eb3a2;
-      background:#fbfdf9;
-      }
-      .primary {
-      background:var(--green);
-      color:#fff;
-      border-color:var(--green);
-      }
-      .primary:hover {
-      background:#254735;
-      color:#fff;
-      }
-      .danger {
-      color:#a33b35;
-      }
-      .shell {
-      max-width:1440px;
-      margin:auto;
-      padding:22px;
-      }
-      .top {
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:16px;
-      margin-bottom:20px;
-      }
-      .brand h1 {
-      font-size:27px;
-      margin:0;
-      letter-spacing:-.8px;
-      }
-      .brand p {
-      margin:2px 0;
-      color:var(--muted);
-      }
-      .actions,.toolbar,.tabs,.filters {
-      display:flex;
-      gap:8px;
-      align-items:center;
-      flex-wrap:wrap;
-      }
-      .statusline {
-      font-size:12px;
-      color:var(--muted);
-      }
-      .panel {
-      background:var(--paper);
-      border:1px solid var(--line);
-      border-radius:15px;
-      padding:16px;
-      box-shadow:var(--shadow);
-      margin-bottom:14px;
-      }
-      .toolbar {
-      justify-content:space-between;
-      }
-      .toolbar-left {
-      display:flex;
-      gap:8px;
-      flex-wrap:wrap;
-      }
-      .field,select,input,textarea {
-      border:1px solid var(--line);
-      border-radius:9px;
-      padding:9px 10px;
-      background:#fff;
-      min-width:0;
-      }
-      .field:focus,input:focus,select:focus,textarea:focus {
-      outline:2px solid #c8d8ca;
-      border-color:#9cb49f;
-      }
-      .tabs {
-      margin:14px 0;
-      }
-      .tab {
-      border-radius:9px;
-      padding:8px 13px;
-      }
-      .tab.active {
-      background:var(--green);
-      color:#fff;
-      border-color:var(--green);
-      }
-      .stats {
-      display:grid;
-      grid-template-columns:repeat(5,minmax(120px,1fr));
-      gap:10px;
-      margin:14px 0;
-      }
-      .stat {
-      background:#fff;
-      border:1px solid var(--line);
-      border-radius:12px;
-      padding:12px;
-      }
-      .stat small {
-      display:block;
-      color:var(--muted);
-      margin-bottom:4px;
-      }
-      .stat strong {
-      font-size:19px;
-      }
-      .filters {
-      justify-content:space-between;
-      margin:14px 0;
-      }
-      .filterbtn.active {
-      background:var(--sage);
-      border-color:#a8bca9;
-      }
-      .tablewrap {
-      overflow:auto;
-      border:1px solid var(--line);
-      border-radius:12px;
-      }
-      table {
-      border-collapse:collapse;
-      width:100%;
-      min-width:980px;
-      background:#fff;
-      }
-      th,td {
-      padding:11px 10px;
-      border-bottom:1px solid var(--line);
-      text-align:left;
-      white-space:nowrap;
-      }
-      th {
-      font-size:12px;
-      color:var(--muted);
-      background:#f8faf6;
-      font-weight:700;
-      }
-      tr:last-child td {
-      border-bottom:0;
-      }
-      .user {
-      font-weight:750;
-      }
-      .sub {
-      display:block;
-      font-size:11px;
-      color:var(--muted);
-      font-weight:400;
-      }
-      .money {
-      font-weight:700;
-      }
-      .pill {
-      display:inline-flex;
-      align-items:center;
-      border-radius:20px;
-      padding:5px 9px;
-      font-size:12px;
-      font-weight:700;
-      background:#f1f3f0;
-      }
-      .paid {
-      background:#e8f5eb;
-      color:#287343;
-      }
-      .unpaid {
-      background:var(--amber);
-      color:#986018;
-      }
-      .partial {
-      background:#fff0e8;
-      color:#a85b29;
-      }
-      .shipped {
-      background:var(--blue);
-      color:#316ca5;
-      }
-      .received {
-      background:var(--purple);
-      color:#7157a8;
-      }
-      .smallselect {
-      padding:6px 8px;
-      font-size:12px;
-      }
-      .grid2 {
-      display:grid;
-      grid-template-columns:1fr 1fr;
-      gap:14px;
-      }
-      .sectionhead {
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:12px;
-      margin-bottom:10px;
-      }
-      .sectionhead h2 {
-      font-size:16px;
-      margin:0;
-      }
-      .muted {
-      color:var(--muted);
-      }
-      .quotegrid {
-      display:grid;
-      grid-template-columns:1fr 1fr;
-      gap:14px;
-      }
-      .quoteout {
-      background:#f8faf6;
-      border:1px solid var(--line);
-      border-radius:10px;
-      padding:12px;
-      min-height:130px;
-      white-space:pre-wrap;
-      font:13px/1.6 ui-monospace,SFMono-Regular,monospace;
-      }
-      .row {
-      display:flex;
-      gap:8px;
-      align-items:center;
-      flex-wrap:wrap;
-      }
-      .row>* {
-      flex:1;
-      }
-      .row .fit {
-      flex:0 0 auto;
-      }
-      .label {
-      display:block;
-      font-size:12px;
-      color:var(--muted);
-      margin:0 0 5px;
-      }
-      .formgrid {
-      display:grid;
-      grid-template-columns:repeat(4,minmax(0,1fr));
-      gap:10px;
-      }
-      .formgrid>div {
-      min-width:0;
-      }
-      .empty {
-      padding:35px;
-      text-align:center;
-      color:var(--muted);
-      }
-      .hidden {
-      display:none!important;
-      }
-      .modal {
-      position:fixed;
-      inset:0;
-      background:#14251db0;
-      display:grid;
-      place-items:center;
-      padding:16px;
-      z-index:5;
-      }
-      .modalbox {
-      width:min(620px,100%);
-      max-height:90vh;
-      overflow:auto;
-      background:#fff;
-      border-radius:16px;
-      padding:18px;
-      }
-      .modalbox h2 {
-      margin:0 0 14px;
-      }
-      .modalfoot {
-      display:flex;
-      justify-content:flex-end;
-      gap:8px;
-      margin-top:16px;
-      }
-      .checkline {
-      display:flex;
-      align-items:center;
-      gap:7px;
-      }
-      .checkline input {
-      min-width:auto;
-      }
-      .footer {
-      font-size:12px;
-      color:var(--muted);
-      display:flex;
-      justify-content:space-between;
-      gap:12px;
-      flex-wrap:wrap;
-      padding:5px 2px 18px;
-      }
-      .linkbtn {
-      border:0;
-      background:transparent;
-      color:var(--green);
-      padding:4px;
-      text-decoration:underline;
-      }
-      .note {
-      font-size:12px;
-      color:var(--muted);
-      }
-      @media(max-width:850px) {
-      .shell{padding:14px;
-      }
-      .top {
-      align-items:flex-start;
-      flex-direction:column;
-      }
-      .stats {
-      grid-template-columns:repeat(2,1fr);
-      }
-      .grid2,.quotegrid {
-      grid-template-columns:1fr;
-      }
-      .formgrid {
-      grid-template-columns:repeat(2,minmax(0,1fr));
-      }
-      }
-      @media(max-width:480px) {
-      .formgrid{grid-template-columns:1fr 1fr;
-      }
-      .brand h1 {
-      font-size:24px;
-      }
-      .panel {
-      padding:12px;
-      }
-      .stats {
-      gap:7px;
-      }
-      .stat strong {
-      font-size:17px;
-      }
-      }
-    </style>
-  </head>
-  <body>
-    <main class="shell">
-      <header class="top">
-        <div class="brand">
-          <h1>Fee Manager</h1>
-          <p>Simple. Organized. Always backed up.</p>
-        </div>
-        <div class="actions">
-          <span class="statusline" id="saveStatus">Saved on this device</span>
-          <button id="backupBtn">↓ Backup</button>
-          <button id="restoreBtn">↑ Restore</button>
-          <button id="exportBtn">Export CSV</button>
-          <input id="restoreFile" type="file" accept="application/json" hidden>
-        </div>
-      </header>
-      <section class="panel">
-        <div class="toolbar">
-          <div class="toolbar-left">
-            <select id="folderSelect" aria-label="Group order">
-            </select>
-            <button id="newFolder">+ Group order</button>
-            <select id="albumSelect" aria-label="Album version">
-            </select>
-            <button id="newAlbum">+ Album/version</button>
-          </div>
-          <div class="row" style="flex:0 0 auto">
-            <button id="renameFolder">Rename group</button>
-            <button id="renameAlbum">Rename album</button>
-          </div>
-        </div>
-        <div class="stats">
-          <div class="stat">
-            <small>Total due</small>
-            <strong id="totalDue">₹0</strong>
-          </div>
-          <div class="stat">
-            <small>Collected</small>
-            <strong id="collected">₹0</strong>
-          </div>
-          <div class="stat">
-            <small>Pending</small>
-            <strong id="pending">₹0</strong>
-          </div>
-          <div class="stat">
-            <small>Shipped out</small>
-            <strong id="shippedCount">0</strong>
-          </div>
-          <div class="stat">
-            <small>Received</small>
-            <strong id="receivedCount">0</strong>
-          </div>
-        </div>
-        <nav class="tabs" id="tabs">
-          <button class="tab active" data-tab="buyers">Buyers & fees</button>
-          <button class="tab" data-tab="quotations">Quotations</button>
-          <button class="tab" data-tab="settings">Common fees</button>
-          <button class="tab" data-tab="notes">Order notes</button>
-        </nav>
-      </section>
-      <section id="buyersView">
-        <div class="filters">
-          <div class="row" style="flex:0 1 auto">
-            <button class="filterbtn active" data-filter="all">All</button>
-            <button class="filterbtn" data-filter="unpaid">Unpaid</button>
-            <button class="filterbtn" data-filter="partial">Partial</button>
-            <button class="filterbtn" data-filter="paid">Paid</button>
-            <button class="filterbtn" data-filter="shipped">Shipped out</button>
-            <button class="filterbtn" data-filter="received">Received</button>
-          </div>
-          <div class="row" style="flex:0 1 230px">
-            <input id="search" placeholder="Search username…" style="width:100%">
-          </div>
-        </div>
-        <div class="panel" style="padding:0">
-          <div class="sectionhead" style="padding:14px 14px 0">
-            <h2>Buyer list</h2>
-            <button class="primary" id="addBuyer">+ Add buyer</button>
-          </div>
-          <div class="tablewrap" style="border:0;border-radius:0 0 12px 12px">
-            <table>
-              <thead>
-                <tr>
-                  <th>Buyer</th>
-                  <th>Album</th>
-                  <th>ISF</th>
-                  <th>Customs</th>
-                  <th>PF</th>
-                  <th>DSF</th>
-                  <th>Total</th>
-                  <th>Paid</th>
-                  <th>Payment</th>
-                  <th>Shipment</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="buyerRows">
-              </tbody>
-            </table>
-          </div>
-          <div id="emptyBuyers" class="empty hidden">No buyers yet. Add your first buyer to get started.</div>
-        </div>
-        <div class="panel">
-          <div class="sectionhead">
-            <h2>Quick tools</h2>
-            <span class="note">Apply to this album/version</span>
-          </div>
-          <div class="row">
-            <div>
-              <label class="label">Set album amount for everyone</label>
-              <input id="bulkAlbum" type="number" min="0" placeholder="Amount (₹)">
-            </div>
-            <button class="primary fit" id="applyBulk" style="align-self:end">Apply to all</button>
-            <div>
-              <label class="label">Add a buyer</label>
-              <input id="quickUser" placeholder="@username">
-            </div>
-            <button id="quickAdd" class="fit" style="align-self:end">Add buyer</button>
-          </div>
-        </div>
-      </section>
-      <section id="quotationsView" class="hidden">
-        <div class="panel">
-          <div class="sectionhead">
-            <h2>Quotation builder</h2>
-            <span class="note">Choose exactly what to include</span>
-          </div>
-          <div id="quoteChecks" class="row">
-          </div>
-          <div class="row" style="margin:12px 0">
-            <label class="checkline">
-              <input type="checkbox" id="quoteAll"> Select all buyers</label>
-              <button id="quoteSelectAll" class="fit">Select all fees</button>
-              <button id="quoteClear" class="fit">Clear selection</button>
-            </div>
-            <div class="quotegrid">
-              <div>
-                <label class="label">Selected buyers</label>
-                <div id="quoteBuyerList" class="panel" style="margin:0;max-height:230px;overflow:auto">
-                </div>
-                <div class="row" style="margin-top:10px">
-                  <button class="primary" id="makeQuote">Generate quotation</button>
-                  <button id="copyQuote">Copy quotation</button>
-                </div>
-              </div>
-              <div>
-                <label class="label">Quotation preview</label>
-                <div id="quoteOutput" class="quoteout">Select buyers and fees, then generate your quotation.</div>
-              </div>
-            </div>
-            <p class="note">The quotation uses the current buyer amounts and the fee items you select.</p>
-          </div>
-        </section>
-        <section id="settingsView" class="hidden">
-          <div class="panel">
-            <div class="sectionhead">
-              <h2>Common fees</h2>
-              <button class="primary" id="saveFees">Save common fees</button>
-            </div>
-            <p class="note">These amounts are used for new buyers. Existing individual amounts stay unchanged unless you apply them to everyone.</p>
-            <div class="formgrid" id="feeFields">
-            </div>
-            <div class="row" style="margin-top:14px">
-              <button id="applyCommon">Apply common fees to all buyers</button>
-            </div>
-          </div>
-        </section>
-        <section id="notesView" class="hidden">
-          <div class="panel">
-            <div class="sectionhead">
-              <h2>Group order notes</h2>
-              <span class="note">Saved automatically on this device</span>
-            </div>
-            <textarea id="orderNotes" rows="8" style="width:100%;resize:vertical" placeholder="Add supplier details, deadlines, reminders, shipping information…">
-            </textarea>
-          </div>
-        </section>
-        <footer class="footer">
-          <span>Private local workspace · Your data is stored in this browser.</span>
-          <span>Make regular backups, especially before changing devices or clearing browser data.</span>
-        </footer>
-      </main>
-      <div id="modal" class="modal hidden">
-        <div class="modalbox">
-          <h2 id="modalTitle">Add buyer</h2>
-          <div id="modalBody">
-          </div>
-          <div class="modalfoot">
-            <button id="modalCancel">Cancel</button>
-            <button class="primary" id="modalSave">Save</button>
-          </div>
-        </div>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6ef">
+  <title>Soldew Fee Manager</title>
+  <style>
+    :root {
+      --bg: #f5f6ef;
+      --paper: #ffffff;
+      --ink: #26352d;
+      --muted: #758078;
+      --line: #e4e9df;
+      --green: #526d59;
+      --green-dark: #315846;
+      --green-soft: #e8efe7;
+      --cream: #f2eee2;
+      --red: #a64d45;
+      --shadow: 0 8px 26px rgba(38, 53, 45, .06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-weight: 650;
+    }
+
+    button.primary {
+      background: var(--green-dark);
+      color: #fff;
+      border-color: var(--green-dark);
+    }
+
+    button.soft {
+      background: var(--green-soft);
+      border-color: transparent;
+      color: var(--green-dark);
+    }
+
+    button.danger { color: var(--red); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+
+    header {
+      max-width: 1160px;
+      margin: auto;
+      padding: 24px 20px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: var(--green-dark);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    h1 { font-size: 21px; margin: 0; letter-spacing: -.5px; }
+    .sub, .hint, .tiny { color: var(--muted); }
+    .sub { font-size: 12px; }
+    .header-actions, .row, .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    main { max-width: 1160px; margin: auto; padding: 8px 20px 48px; }
+
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 15px;
+    }
+
+    .panel h2 { font-size: 17px; margin: 0 0 5px; }
+    .hint { font-size: 13px; margin: 0 0 15px; }
+    .tiny { font-size: 11px; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .go-toolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 9px;
+      align-items: end;
+    }
+
+    .album-toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .album-chip {
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--line);
+      padding: 9px 14px;
+    }
+
+    .album-chip.active {
+      color: white;
+      background: var(--green-dark);
+      border-color: var(--green-dark);
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label, .price-row label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 10px 11px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #8ca28e;
+      box-shadow: 0 0 0 3px var(--green-soft);
+    }
+
+    textarea { min-height: 145px; resize: vertical; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .stat {
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fbfcf9;
+    }
+
+    .stat small { display: block; color: var(--muted); font-size: 12px; }
+    .stat strong { display: block; font-size: 20px; margin-top: 4px; }
+
+    .tabs { display: flex; gap: 7px; overflow: auto; padding: 7px 0 15px; }
+    .tab { white-space: nowrap; background: transparent; }
+    .tab.active { background: var(--green-dark); color: white; border-color: var(--green-dark); }
+
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .price-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .price-row { display: flex; flex-direction: column; gap: 5px; }
+
+    .notice {
+      padding: 11px 13px;
+      background: var(--cream);
+      border-radius: 12px;
+      font-size: 13px;
+      color: #625a45;
+      margin-top: 12px;
+    }
+
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 700px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    td input { min-width: 72px; padding: 7px; }
+    .empty { padding: 25px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 14px; }
+    .copy-card { border: 1px solid var(--line); border-radius: 14px; padding: 13px; margin-top: 10px; }
+    .copy-card textarea {
+      min-height: 85px;
+      font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+      background: #fbfcfa;
+    }
+
+    .hidden { display: none !important; }
+    footer { text-align: center; color: var(--muted); font-size: 11px; padding: 12px; }
+
+    @media (max-width: 800px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .go-toolbar { grid-template-columns: 1fr 1fr; }
+      .go-toolbar .field { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 520px) {
+      header { align-items: flex-start; flex-direction: column; padding-inline: 14px; }
+      main { padding: 5px 12px 35px; }
+      .panel { padding: 14px; }
+      .grid, .price-list { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .go-toolbar { grid-template-columns: 1fr; }
+      .go-toolbar .field { grid-column: auto; }
+      .album-toolbar button { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark">✿</div>
+      <div>
+        <h1>Soldew Fee Manager</h1>
+        <div class="sub">Separate group orders · album versions · buyer-wise fees</div>
       </div>
-      <script>
-      const KEY='gom_fee_manager_v1';
-      const defaultFees={album:0,isf:0,customs:0,pf:0,dsf:0};
-      let data=load();
-      let activeTab='buyers',filter='all',editingId=null,modalAction=null;
-      function uid(){return Math.random().toString(36).slice(2,10)}function blankAlbum(name='New album'){return{id:uid(),name,fees:{...defaultFees},buyers:[],notes:''}}function load(){try{let x=JSON.parse(localStorage.getItem(KEY));
-      if(x&&x.folders?.length)return x}catch(e){}let a=blankAlbum('Album version');
-      return{folders:[{id:uid(),name:'My Group Order',albums:[a],activeAlbum:a.id}],activeFolder:null}}function save(){localStorage.setItem(KEY,JSON.stringify(data));
-      document.getElementById('saveStatus').textContent='Saved just now';
-      renderStats()}function folder(){return data.folders.find(x=>x.id===data.activeFolder)||data.folders[0]}function album(){let f=folder();
-      return f.albums.find(x=>x.id===f.activeAlbum)||f.albums[0]}function fmt(n){return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}function total(b){return ['album','isf','customs','pf','dsf'].reduce((s,k)=>s+Number(b.fees[k]||0),0)}function due(b){return Math.max(0,total(b)-Number(b.paid||0))}function payment(b){if(total(b)<=0)return 'unpaid';
-      if(Number(b.paid||0)>=total(b))return 'paid';
-      if(Number(b.paid||0)>0)return 'partial';
-      return 'unpaid'}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;      ','<':'&lt;      ','>':'&gt;      ','"':'&quot;      ',"'":'&#39;      '}[c]))}
-      function render(){let f=folder(),a=album();
-      document.getElementById('folderSelect').innerHTML=data.folders.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
-      document.getElementById('folderSelect').value=f.id;
-      document.getElementById('albumSelect').innerHTML=f.albums.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
-      document.getElementById('albumSelect').value=a.id;
-      renderRows();
-      renderStats();
-      renderFeeFields();
-      document.getElementById('orderNotes').value=a.notes||'';
-      renderQuoteBuyers();
+    </div>
+    <div class="header-actions">
+      <button id="exportBtn">Backup</button>
+      <button id="importBtn">Restore</button>
+      <input id="importFile" type="file" accept="application/json" class="hidden">
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="go-toolbar">
+        <div class="field">
+          <label for="goSelect">CURRENT GROUP ORDER</label>
+          <select id="goSelect"></select>
+        </div>
+        <button class="primary" id="addGo">+ Group order</button>
+        <button id="renameGo">Rename group</button>
+      </div>
+
+      <div class="between" style="margin-top: 16px;">
+        <div>
+          <h2 id="currentGoName">Group Order</h2>
+          <p class="hint" style="margin: 3px 0 0;">Only buyers inside this group order are counted below.</p>
+        </div>
+        <button id="deleteGo" class="danger">Delete group</button>
+      </div>
+
+      <div class="between" style="margin-top: 16px;">
+        <strong>Albums / Versions in this GO</strong>
+        <button class="soft" id="addAlbum">+ Album/version</button>
+      </div>
+      <div id="albumChips" class="album-toolbar"></div>
+      <div class="row" style="margin-top: 10px;">
+        <button id="renameAlbum">Rename album</button>
+        <button id="deleteAlbum" class="danger">Delete album</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><small>Total due</small><strong id="totalDue">₹0</strong></div>
+        <div class="stat"><small>Collected</small><strong id="collected">₹0</strong></div>
+        <div class="stat"><small>Pending</small><strong id="pending">₹0</strong></div>
+        <div class="stat"><small>Buyers in this album</small><strong id="buyerCount">0</strong></div>
+        <div class="stat"><small>Paid buyers</small><strong id="paidCount">0</strong></div>
+      </div>
+
+      <nav class="tabs">
+        <button class="tab active" data-tab="buyers">Buyers & fees</button>
+        <button class="tab" data-tab="prices">Common fees</button>
+        <button class="tab" data-tab="copy">Copy amounts</button>
+      </nav>
+    </section>
+
+    <section id="buyers" class="page">
+      <div class="panel">
+        <h2>Bulk add buyers to this album</h2>
+        <p class="hint">The selected Group Order and Album/Version above are the destination. Pasted usernames will be added only here.</p>
+        <div class="field">
+          <label for="bulkText">PASTE USERNAMES</label>
+          <textarea id="bulkText" placeholder="@buyer_one&#10;@buyer_two&#10;@buyer_three"></textarea>
+        </div>
+        <div class="row" style="margin-top: 10px;">
+          <button class="primary" id="bulkAdd">Add all usernames to this album</button>
+          <button id="clearBulk">Clear</button>
+          <span class="tiny" id="bulkStatus"></span>
+        </div>
+        <div class="notice">Usernames are kept separate by Group Order and Album/Version. A buyer in one GO will never appear in another GO unless you add them there too. Duplicate usernames are skipped within this album.</div>
+      </div>
+
+      <div class="panel">
+        <div class="between">
+          <div>
+            <h2 id="buyerHeading">Buyers</h2>
+            <p class="hint" style="margin: 3px 0 0;">Change an individual album amount if needed. Shared fees come from Common fees.</p>
+          </div>
+          <span class="tiny" id="buyerScope"></span>
+        </div>
+        <div class="table-wrap" style="margin-top: 12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Album ₹</th>
+                <th>ISF ₹</th>
+                <th>Customs ₹</th>
+                <th>Other fees ₹</th>
+                <th>Total ₹</th>
+                <th>Paid</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="buyerRows"></tbody>
+          </table>
+        </div>
+        <div id="noBuyers" class="empty">No buyers in this album yet. Paste usernames above to add them.</div>
+      </div>
+    </section>
+
+    <section id="prices" class="page hidden">
+      <div class="panel">
+        <h2>Common fees for this album</h2>
+        <p class="hint">These prices belong only to the selected album in the selected Group Order. Changing them updates its buyers automatically.</p>
+        <div id="priceFields" class="price-list"></div>
+        <div class="notice">Each album/version has its own common prices. Editing prices in one album will not change another album or another Group Order.</div>
+      </div>
+    </section>
+
+    <section id="copy" class="page hidden">
+      <div class="panel">
+        <h2>Copy buyer-wise amounts</h2>
+        <p class="hint">Copy each category separately and paste it directly into Instagram. The list includes only buyers in the selected Group Order and Album/Version.</p>
+        <div id="copyOutputs"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="between">
+        <div>
+          <h2>Backup your data</h2>
+          <p class="hint" style="margin: 3px 0 0;">Download a JSON backup before changing devices or clearing browser data.</p>
+        </div>
+        <button id="backupBtn">Download backup</button>
+      </div>
+      <div class="tiny">GitHub Pages hosts the app. Data is stored in this browser unless you export a backup.</div>
+    </section>
+  </main>
+
+  <footer>Soldew · Group Orders stay separate · Data saved on this device</footer>
+
+  <script>
+    const STORAGE_KEY = "soldew_group_order_manager_v2";
+    const FEE_KEYS = ["album", "isf", "customs", "pf", "dsf", "other"];
+    const FEE_LABELS = {
+      album: "Album amount",
+      isf: "ISF",
+      customs: "Customs",
+      pf: "PF",
+      dsf: "DSF",
+      other: "Other fees"
+    };
+
+    function makeId() {
+      return crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random());
+    }
+
+    function makeAlbum(name) {
+      return {
+        id: makeId(),
+        name,
+        prices: { album: 420, isf: 0, customs: 0, pf: 0, dsf: 0, other: 0 },
+        buyers: []
+      };
+    }
+
+    function makeGroup(name) {
+      return {
+        id: makeId(),
+        name,
+        albums: [makeAlbum("Album 1")]
+      };
+    }
+
+    function initialData() {
+      return {
+        groups: [makeGroup("Group Order 1")],
+        selectedGroupId: null,
+        selectedAlbumId: null
+      };
+    }
+
+    function loadData() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.groups) && saved.groups.length) {
+          saved.groups.forEach(group => {
+            group.albums = Array.isArray(group.albums) ? group.albums : [];
+            group.albums.forEach(album => {
+              album.prices = { ...makeAlbum("temporary").prices, ...(album.prices || {}) };
+              album.buyers = Array.isArray(album.buyers) ? album.buyers : [];
+            });
+          });
+          return saved;
+        }
+      } catch (error) {
+        console.warn("Could not load saved app data", error);
       }
-      function renderStats(){let bs=album().buyers;
-      let dueAll=bs.reduce((s,b)=>s+total(b),0),paid=bs.reduce((s,b)=>s+Math.min(total(b),Number(b.paid||0)),0);
-      document.getElementById('totalDue').textContent=fmt(dueAll);
-      document.getElementById('collected').textContent=fmt(paid);
-      document.getElementById('pending').textContent=fmt(dueAll-paid);
-      document.getElementById('shippedCount').textContent=bs.filter(b=>b.shipment==='shipped').length;
-      document.getElementById('receivedCount').textContent=bs.filter(b=>b.shipment==='received').length}
-      function renderRows(){let q=document.getElementById('search').value.toLowerCase(),bs=album().buyers.filter(b=>(b.user||'').toLowerCase().includes(q));
-      bs=bs.filter(b=>filter==='all'||(filter==='shipped'?b.shipment==='shipped':filter==='received'?b.shipment==='received':payment(b)===filter));
-      let html=bs.map(b=>`<tr><td><span class="user">${esc(b.user)}</span>${b.note?`<span class="sub">${esc(b.note)}</span>`:''}</td>${['album','isf','customs','pf','dsf'].map(k=>`<td>${fmt(b.fees[k])}</td>`).join('')}<td class="money">${fmt(total(b))}</td><td>${fmt(b.paid)}</td><td><select class="smallselect" onchange="setPaid('${b.id}',this.value)"><option value="unpaid" ${payment(b)==='unpaid'?'selected':''}>Unpaid</option><option value="partial" ${payment(b)==='partial'?'selected':''}>Partial</option><option value="paid" ${payment(b)==='paid'?'selected':''}>Paid</option></select></td><td><select class="smallselect" onchange="setShip('${b.id}',this.value)"><option value="not" ${(!b.shipment||b.shipment==='not')?'selected':''}>Not shipped</option><option value="shipped" ${b.shipment==='shipped'?'selected':''}>Shipped out</option><option value="received" ${b.shipment==='received'?'selected':''}>Received</option></select></td><td><button onclick="editBuyer('${b.id}')">Edit</button> <button class="danger" onclick="deleteBuyer('${b.id}')">×</button></td></tr>`).join('');
-      document.getElementById('buyerRows').innerHTML=html;
-      document.getElementById('emptyBuyers').classList.toggle('hidden',bs.length>0)}
-      function renderFeeFields(){let fees=album().fees;
-      document.getElementById('feeFields').innerHTML=[['album','Album amount'],['isf','ISF'],['customs','Customs'],['pf','PF'],['dsf','DSF']].map(([k,l])=>`<div><label class="label">${l} (₹)</label><input type="number" min="0" data-fee="${k}" value="${Number(fees[k]||0)}"></div>`).join('')}
-      function renderQuoteBuyers(){document.getElementById('quoteBuyerList').innerHTML=album().buyers.map(b=>`<label class="checkline" style="padding:5px 0"><input type="checkbox" class="qb" value="${b.id}"> ${esc(b.user)} <span class="muted">${fmt(total(b))}</span></label>`).join('')||'<span class="muted">No buyers added yet.</span>';
-      document.getElementById('quoteChecks').innerHTML=[['album','Album'],['isf','ISF'],['customs','Customs'],['pf','PF'],['dsf','DSF']].map(([k,l])=>`<label class="checkline"><input type="checkbox" class="qf" value="${k}" checked> ${l}</label>`).join('')}
-      function switchTab(t){activeTab=t;
-      ['buyers','quotations','settings','notes'].forEach(x=>document.getElementById(x+'View').classList.toggle('hidden',x!==t));
-      document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t))}
-      function openModal(title,body,action){document.getElementById('modalTitle').textContent=title;
-      document.getElementById('modalBody').innerHTML=body;
-      modalAction=action;
-      document.getElementById('modal').classList.remove('hidden')}function closeModal(){document.getElementById('modal').classList.add('hidden')}
-      function buyerForm(b={user:'',fees:{...album().fees},paid:0,note:'',shipment:'not'}){return `<div class="formgrid"><div style="grid-column:span 2"><label class="label">Username</label><input id="buser" value="${esc(b.user)}" placeholder="@username"></div>${[['album','Album'],['isf','ISF'],['customs','Customs'],['pf','PF'],['dsf','DSF']].map(([k,l])=>`<div><label class="label">${l} (₹)</label><input id="b_${k}" type="number" min="0" value="${Number(b.fees?.[k]||0)}"></div>`).join('')}<div><label class="label">Amount paid (₹)</label><input id="bpaid" type="number" min="0" value="${Number(b.paid||0)}"></div><div style="grid-column:span 2"><label class="label">Buyer note</label><input id="bnote" value="${esc(b.note||'')}" placeholder="Optional note"></div><div><label class="label">Shipment</label><select id="bship"><option value="not" ${b.shipment==='not'?'selected':''}>Not shipped</option><option value="shipped" ${b.shipment==='shipped'?'selected':''}>Shipped out</option><option value="received" ${b.shipment==='received'?'selected':''}>Received</option></select></div></div>`}
-      function addBuyer(name=''){openModal('Add buyer',buyerForm({user:name,fees:{...album().fees},paid:0,note:'',shipment:'not'}),()=>{let b=readBuyer();
-      if(!b.user)return alert('Please enter a username.');
-      album().buyers.push({...b,id:uid()});
-      save();
+      return initialData();
+    }
+
+    let data = loadData();
+
+    function currentGroup() {
+      return data.groups.find(group => group.id === data.selectedGroupId) || data.groups[0];
+    }
+
+    function currentAlbum() {
+      const group = currentGroup();
+      if (!group) return null;
+      return group.albums.find(album => album.id === data.selectedAlbumId) || group.albums[0] || null;
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       render();
-      closeModal()})}function readBuyer(){return{user:document.getElementById('buser').value.trim(),fees:Object.fromEntries(['album','isf','customs','pf','dsf'].map(k=>[k,Number(document.getElementById('b_'+k).value||0)])),paid:Number(document.getElementById('bpaid').value||0),note:document.getElementById('bnote').value,shipment:document.getElementById('bship').value}}
-      window.editBuyer=id=>{let b=album().buyers.find(x=>x.id===id);
-      if(!b)return;
-      openModal('Edit buyer',buyerForm(b),()=>{let n=readBuyer();
-      if(!n.user)return alert('Please enter a username.');
-      Object.assign(b,n);
-      save();
-      render();
-      closeModal()})};
-      window.deleteBuyer=id=>{if(confirm('Delete this buyer and their fee details?')){album().buyers=album().buyers.filter(x=>x.id!==id);
-      save();
-      render()}};
-      window.setPaid=(id,v)=>{let b=album().buyers.find(x=>x.id===id);
-      if(!b)return;
-      b.paid=v==='paid'?total(b):v==='partial'?Math.max(1,Math.floor(total(b)/2)):0;
-      save();
-      renderRows()};
-      window.setShip=(id,v)=>{let b=album().buyers.find(x=>x.id===id);
-      if(b){b.shipment=v;
-      save();
-      renderRows()}};
-      function copy(text){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>alert('Copied.')).catch(()=>prompt('Copy this text:',text));
-      else prompt('Copy this text:',text)}
-      document.getElementById('tabs').onclick=e=>{let b=e.target.closest('[data-tab]');
-      if(b)switchTab(b.dataset.tab)};
-      document.getElementById('folderSelect').onchange=e=>{data.activeFolder=e.target.value;
-      save();
-      render()};
-      document.getElementById('albumSelect').onchange=e=>{folder().activeAlbum=e.target.value;
-      save();
-      render()};
-      document.getElementById('newFolder').onclick=()=>{let n=prompt('Group order name:');
-      if(n?.trim()){let a=blankAlbum('Album version'),f={id:uid(),name:n.trim(),albums:[a],activeAlbum:a.id};
-      data.folders.push(f);
-      data.activeFolder=f.id;
-      save();
-      render()}};
-      document.getElementById('newAlbum').onclick=()=>{let n=prompt('Album/version name:');
-      if(n?.trim()){let a=blankAlbum(n.trim());
-      folder().albums.push(a);
-      folder().activeAlbum=a.id;
-      save();
-      render()}};
-      document.getElementById('renameFolder').onclick=()=>{let n=prompt('Rename group order:',folder().name);
-      if(n?.trim()){folder().name=n.trim();
-      save();
-      render()}};
-      document.getElementById('renameAlbum').onclick=()=>{let n=prompt('Rename album/version:',album().name);
-      if(n?.trim()){album().name=n.trim();
-      save();
-      render()}};
-      document.getElementById('addBuyer').onclick=()=>addBuyer();
-      document.getElementById('quickAdd').onclick=()=>{let n=document.getElementById('quickUser').value.trim();
-      if(n){addBuyer(n);
-      document.getElementById('quickUser').value=''}};
-      document.getElementById('search').oninput=renderRows;
-      document.querySelectorAll('.filterbtn').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;
-      document.querySelectorAll('.filterbtn').forEach(x=>x.classList.toggle('active',x===b));
-      renderRows()});
-      document.getElementById('applyBulk').onclick=()=>{let v=document.getElementById('bulkAlbum').value;
-      if(v==='')return alert('Enter an amount first.');
-      if(confirm('Apply this album amount to every buyer in this album/version?')){album().buyers.forEach(b=>b.fees.album=Number(v));
-      save();
-      render()}};
-      document.getElementById('saveFees').onclick=()=>{document.querySelectorAll('[data-fee]').forEach(i=>album().fees[i.dataset.fee]=Number(i.value||0));
-      save();
-      alert('Common fees saved. New buyers will use these amounts.');
-      render()};
-      document.getElementById('applyCommon').onclick=()=>{if(confirm('Replace all fee amounts for every buyer with the common fees?')){album().buyers.forEach(b=>b.fees={...album().fees});
-      save();
-      render()}};
-      document.getElementById('orderNotes').oninput=e=>{album().notes=e.target.value;
-      save()};
-      document.getElementById('quoteSelectAll').onclick=()=>document.querySelectorAll('.qf').forEach(x=>x.checked=true);
-      document.getElementById('quoteClear').onclick=()=>document.querySelectorAll('.qf,.qb').forEach(x=>x.checked=false);
-      document.getElementById('quoteAll').onchange=e=>document.querySelectorAll('.qb').forEach(x=>x.checked=e.target.checked);
-      document.getElementById('makeQuote').onclick=()=>{let ids=[...document.querySelectorAll('.qb:checked')].map(x=>x.value),fees=[...document.querySelectorAll('.qf:checked')].map(x=>x.value);
-      let bs=album().buyers.filter(b=>ids.includes(b.id));
-      if(!bs.length)return alert('Select at least one buyer.');
-      if(!fees.length)return alert('Select at least one fee.');
-      let labels={album:'Album',isf:'ISF',customs:'Customs',pf:'PF',dsf:'DSF'};
-      let out=bs.map(b=>`${b.user}\n${fees.map(k=>`${labels[k]}: ${fmt(b.fees[k])}`).join('\n')}\nTotal: ${fmt(fees.reduce((s,k)=>s+Number(b.fees[k]||0),0))}`).join('\n\n');
-      document.getElementById('quoteOutput').textContent=out};
-      document.getElementById('copyQuote').onclick=()=>copy(document.getElementById('quoteOutput').textContent);
-      document.getElementById('copyTotals').onclick=()=>{let ids=[...document.querySelectorAll('.qb:checked')].map(x=>x.value),bs=album().buyers.filter(b=>ids.includes(b.id));
-      if(!bs.length)return alert('Select at least one buyer.');
-      copy(bs.map(b=>`${b.user} - ${fmt(total(b))}`).join('\n'))};
-      document.getElementById('modalCancel').onclick=closeModal;
-      document.getElementById('modalSave').onclick=()=>modalAction?.();
-      document.getElementById('backupBtn').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');
-      a.href=URL.createObjectURL(blob);
-      a.download='fee-manager-backup-'+new Date().toISOString().slice(0,10)+'.json';
-      a.click();
-      URL.revokeObjectURL(a.href)};
-      document.getElementById('restoreBtn').onclick=()=>document.getElementById('restoreFile').click();
-      document.getElementById('restoreFile').onchange=e=>{let file=e.target.files[0];
-      if(!file)return;
-      let r=new FileReader();
-      r.onload=()=>{try{let x=JSON.parse(r.result);
-      if(!x.folders?.length)throw 0;
-      if(confirm('Replace the current browser data with this backup?')){data=x;
-      data.activeFolder=data.activeFolder||data.folders[0].id;
-      save();
-      render();
-      alert('Backup restored.')}}catch(err){alert('This backup file could not be read.')}};
-      r.readAsText(file);
-      e.target.value=''};
-      document.getElementById('exportBtn').onclick=()=>{let rows=[['Group order','Album/version','Username','Album','ISF','Customs','PF','DSF','Total','Paid','Pending','Payment status','Shipment','Note']];
-      data.folders.forEach(f=>f.albums.forEach(a=>a.buyers.forEach(b=>rows.push([f.name,a.name,b.user,...['album','isf','customs','pf','dsf'].map(k=>b.fees[k]),total(b),b.paid,due(b),payment(b),b.shipment||'not',b.note||'']))));
-      let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
-      a.href=URL.createObjectURL(blob);
-      a.download='fee-manager-export.csv';
-      a.click();
-      URL.revokeObjectURL(a.href)};
-      render();
-      </script></body>
-    </html>
+    }
+
+    function money(value) {
+      return "₹" + Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function parseUsernames(text) {
+      return text.split(/[\n,;\t ]+/)
+        .map(item => item.trim())
+        .filter(Boolean)
+        .map(item => {
+          item = item.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "");
+          item = item.replace(/[/?#].*$/, "").replace(/^@+/, "");
+          return item ? "@" + item : "";
+        })
+        .filter(Boolean);
+    }
+
+    function buyerAmount(buyer, key, album) {
+      if (buyer.overrides && buyer.overrides[key] !== undefined && buyer.overrides[key] !== null) {
+        return Number(buyer.overrides[key]) || 0;
+      }
+      return Number(album.prices[key] || 0);
+    }
+
+    function buyerTotal(buyer, album) {
+      return FEE_KEYS.reduce((sum, key) => sum + buyerAmount(buyer, key, album), 0);
+    }
+
+    function visibleBuyers() {
+      const album = currentAlbum();
+      return album ? album.buyers : [];
+    }
+
+    function addGroupOrder() {
+      const name = prompt("Name this Group Order (GO):");
+      if (!name || !name.trim()) return;
+      const group = makeGroup(name.trim());
+      data.groups.push(group);
+      data.selectedGroupId = group.id;
+      data.selectedAlbumId = group.albums[0].id;
+      saveData();
+    }
+
+    function renameGroupOrder() {
+      const group = currentGroup();
+      if (!group) return;
+      const name = prompt("Rename this Group Order:", group.name);
+      if (!name || !name.trim()) return;
+      group.name = name.trim();
+      saveData();
+    }
+
+    function deleteGroupOrder() {
+      const group = currentGroup();
+      if (!group || !confirm(`Delete "${group.name}" and all its albums and buyers? This cannot be undone.`)) return;
+      data.groups = data.groups.filter(item => item.id !== group.id);
+      if (!data.groups.length) data.groups.push(makeGroup("Group Order 1"));
+      data.selectedGroupId = data.groups[0].id;
+      data.selectedAlbumId = data.groups[0].albums[0]?.id || null;
+      saveData();
+    }
+
+    function addAlbumVersion() {
+      const group = currentGroup();
+      if (!group) return;
+      const name = prompt(`Add an album/version inside "${group.name}":`);
+      if (!name || !name.trim()) return;
+      const album = makeAlbum(name.trim());
+      group.albums.push(album);
+      data.selectedAlbumId = album.id;
+      saveData();
+    }
+
+    function renameAlbumVersion() {
+      const album = currentAlbum();
+      if (!album) return;
+      const name = prompt("Rename this album/version:", album.name);
+      if (!name || !name.trim()) return;
+      album.name = name.trim();
+      saveData();
+    }
+
+    function deleteAlbumVersion() {
+      const group = currentGroup();
+      const album = currentAlbum();
+      if (!group || !album) return;
+      if (!confirm(`Delete "${album.name}" and all its buyers from "${group.name}"?`)) return;
+      group.albums = group.albums.filter(item => item.id !== album.id);
+      if (!group.albums.length) group.albums.push(makeAlbum("Album 1"));
+      data.selectedAlbumId = group.albums[0].id;
+      saveData();
+    }
+
+    function addBulkBuyers() {
+      const album = currentAlbum();
+      if (!album) return;
+      const names = parseUsernames(document.getElementById("bulkText").value);
+      const existing = new Set(album.buyers.map(buyer => buyer.username.toLowerCase()));
+      let added = 0;
+      let skipped = 0;
+
+      names.forEach(username => {
+        if (existing.has(username.toLowerCase())) {
+          skipped++;
+          return;
+        }
+        album.buyers.push({
+          id: makeId(),
+          username,
+          paid: false,
+          overrides: {}
+        });
+        existing.add(username.toLowerCase());
+        added++;
+      });
+
+      document.getElementById("bulkStatus").textContent = `Added ${added} · skipped ${skipped} duplicate(s).`;
+      document.getElementById("bulkText").value = "";
+      saveData();
+    }
+
+    function renderGroupAndAlbumSelectors() {
+      const group = currentGroup();
+      const album = currentAlbum();
+
+      document.getElementById("goSelect").innerHTML = data.groups
+        .map(item => `<option value="${item.id}">${escapeHtml(item.name)}</option>`)
+        .join("");
+      document.getElementById("goSelect").value = group.id;
+
+      document.getElementById("currentGoName").textContent = group.name;
+      document.getElementById("albumChips").innerHTML = group.albums.map(item => `
+        <button class="album-chip ${item.id === album?.id ? "active" : ""}" data-album="${item.id}">
+          ${escapeHtml(item.name)}
+        </button>
+      `).join("");
+
+      document.querySelectorAll("[data-album]").forEach(button => {
+        button.addEventListener("click", () => {
+          data.selectedAlbumId = button.dataset.album;
+          saveData();
+        });
+      });
+
+      document.getElementById("renameAlbum").disabled = !album;
+      document.getElementById("deleteAlbum").disabled = !album;
+    }
+
+    function renderStats() {
+      const album = currentAlbum();
+      const buyers = visibleBuyers();
+      const due = buyers.reduce((sum, buyer) => sum + buyerTotal(buyer, album), 0);
+      const collected = buyers.filter(buyer => buyer.paid)
+        .reduce((sum, buyer) => sum + buyerTotal(buyer, album), 0);
+
+      document.getElementById("totalDue").textContent = money(due);
+      document.getElementById("collected").textContent = money(collected);
+      document.getElementById("pending").textContent = money(due - collected);
+      document.getElementById("buyerCount").textContent = buyers.length;
+      document.getElementById("paidCount").textContent = buyers.filter(buyer => buyer.paid).length;
+    }
+
+    function renderBuyerTable() {
+      const album = currentAlbum();
+      const group = currentGroup();
+      const buyers = visibleBuyers();
+
+      document.getElementById("buyerHeading").textContent = `${group.name} · ${album.name}`;
+      document.getElementById("buyerScope").textContent = `${buyers.length} buyer(s) in this album`;
+      document.getElementById("noBuyers").classList.toggle("hidden", buyers.length > 0);
+
+      document.getElementById("buyerRows").innerHTML = buyers.map(buyer => `
+        <tr>
+          <td><strong>${escapeHtml(buyer.username)}</strong></td>
+          <td><input type="number" min="0" step="0.01" value="${buyerAmount(buyer, "album", album)}" data-amount="${buyer.id}:album" aria-label="Album amount"></td>
+          <td>${money(buyerAmount(buyer, "isf", album))}</td>
+          <td>${money(buyerAmount(buyer, "customs", album))}</td>
+          <td>${money(["pf", "dsf", "other"].reduce((sum, key) => sum + buyerAmount(buyer, key, album), 0))}</td>
+          <td><strong>${money(buyerTotal(buyer, album))}</strong></td>
+          <td><input type="checkbox" data-paid="${buyer.id}" ${buyer.paid ? "checked" : ""} aria-label="Paid"></td>
+          <td><button class="danger" data-remove="${buyer.id}">Remove</button></td>
+        </tr>
+      `).join("");
+
+      document.querySelectorAll("[data-amount]").forEach(input => {
+        input.addEventListener("change", () => {
+          const [buyerId, key] = input.dataset.amount.split(":");
+          const buyer = album.buyers.find(item => item.id === buyerId);
+          buyer.overrides[key] = Math.max(0, Number(input.value) || 0);
+          saveData();
+        });
+      });
+
+      document.querySelectorAll("[data-paid]").forEach(input => {
+        input.addEventListener("change", () => {
+          const buyer = album.buyers.find(item => item.id === input.dataset.paid);
+          buyer.paid = input.checked;
+          saveData();
+        });
+      });
+
+      document.querySelectorAll("[data-remove]").forEach(button => {
+        button.addEventListener("click", () => {
+          if (!confirm("Remove this buyer from this album?")) return;
+          album.buyers = album.buyers.filter(item => item.id !== button.dataset.remove);
+          saveData();
+        });
+      });
+    }
+
+    function renderPriceFields() {
+      const album = currentAlbum();
+      if (!album) return;
+      document.getElementById("priceFields").innerHTML = FEE_KEYS.map(key => `
+        <div class="price-row">
+          <label for="price-${key}">${FEE_LABELS[key].toUpperCase()} (₹)</label>
+          <input id="price-${key}" type="number" min="0" step="0.01" value="${Number(album.prices[key] || 0)}" data-price="${key}">
+        </div>
+      `).join("");
+
+      document.querySelectorAll("[data-price]").forEach(input => {
+        input.addEventListener("change", () => {
+          album.prices[input.dataset.price] = Math.max(0, Number(input.value) || 0);
+          saveData();
+        });
+      });
+    }
+
+    function renderCopyOutputs() {
+      const album = currentAlbum();
+      const buyers = visibleBuyers();
+      const categories = [
+        ["Album amount", "album"],
+        ["ISF", "isf"],
+        ["Customs", "customs"],
+        ["PF", "pf"],
+        ["DSF", "dsf"],
+        ["Other fees", "other"],
+        ["Grand total", "total"]
+      ];
+
+      document.getElementById("copyOutputs").innerHTML = categories.map(([label, key]) => {
+        const output = buyers.map(buyer => {
+          const value = key === "total" ? buyerTotal(buyer, album) : buyerAmount(buyer, key, album);
+          return `${buyer.username} - ${Number(value).toFixed(2).replace(/\\.00$/, "")}`;
+        }).join("\n");
+
+        return `
+          <div class="copy-card">
+            <div class="between">
+              <strong>${label}</strong>
+              <button class="soft" data-copy="${key}">Copy ${label.toLowerCase()}</button>
+            </div>
+            <textarea id="copy-${key}" readonly placeholder="No buyers in this album">${escapeHtml(output)}</textarea>
+            <div class="tiny">${buyers.length} buyer(s) · ${escapeHtml(currentGroup().name)} / ${escapeHtml(album.name)}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.querySelectorAll("[data-copy]").forEach(button => {
+        button.addEventListener("click", async () => {
+          const textArea = document.getElementById(`copy-${button.dataset.copy}`);
+          try {
+            await navigator.clipboard.writeText(textArea.value);
+          } catch (error) {
+            textArea.select();
+            document.execCommand("copy");
+          }
+          const original = button.textContent;
+          button.textContent = "Copied!";
+          setTimeout(() => button.textContent = original, 1200);
+        });
+      });
+    }
+
+    function render() {
+      const group = currentGroup();
+      if (!group.albums.length) group.albums.push(makeAlbum("Album 1"));
+      if (!group.albums.some(album => album.id === data.selectedAlbumId)) {
+        data.selectedAlbumId = group.albums[0].id;
+      }
+
+      renderGroupAndAlbumSelectors();
+      renderStats();
+      renderBuyerTable();
+      renderPriceFields();
+      renderCopyOutputs();
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "soldew-group-order-backup.json";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function importBackup(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!Array.isArray(imported.groups) || !imported.groups.length) throw new Error("Invalid backup");
+          data = imported;
+          data.selectedGroupId = data.groups[0].id;
+          data.selectedAlbumId = data.groups[0].albums[0]?.id || null;
+          saveData();
+          alert("Backup restored.");
+        } catch (error) {
+          alert("This backup file is not valid.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById("goSelect").addEventListener("change", event => {
+      data.selectedGroupId = event.target.value;
+      const group = currentGroup();
+      data.selectedAlbumId = group.albums[0]?.id || null;
+      saveData();
+    });
+
+    document.getElementById("addGo").addEventListener("click", addGroupOrder);
+    document.getElementById("renameGo").addEventListener("click", renameGroupOrder);
+    document.getElementById("deleteGo").addEventListener("click", deleteGroupOrder);
+    document.getElementById("addAlbum").addEventListener("click", addAlbumVersion);
+    document.getElementById("renameAlbum").addEventListener("click", renameAlbumVersion);
+    document.getElementById("deleteAlbum").addEventListener("click", deleteAlbumVersion);
+    document.getElementById("bulkAdd").addEventListener("click", addBulkBuyers);
+    document.getElementById("clearBulk").addEventListener("click", () => {
+      document.getElementById("bulkText").value = "";
+      document.getElementById("bulkStatus").textContent = "";
+    });
+
+    document.querySelectorAll(".tab").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(tab => tab.classList.toggle("active", tab === button));
+        document.querySelectorAll(".page").forEach(page => page.classList.toggle("hidden", page.id !== button.dataset.tab));
+      });
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", exportBackup);
+    document.getElementById("backupBtn").addEventListener("click", exportBackup);
+    document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
+    document.getElementById("importFile").addEventListener("change", event => importBackup(event.target.files[0]));
+
+    if (!data.selectedGroupId || !data.groups.some(group => group.id === data.selectedGroupId)) {
+      data.selectedGroupId = data.groups[0].id;
+    }
+    const firstGroup = currentGroup();
+    if (!data.selectedAlbumId || !firstGroup.albums.some(album => album.id === data.selectedAlbumId)) {
+      data.selectedAlbumId = firstGroup.albums[0]?.id || null;
+    }
+
+    render();
+  </script>
+</body>
+</html>
